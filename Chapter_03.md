@@ -164,3 +164,177 @@ public static String processFile(BufferedReaderProcessor p) throws IOException {
 
 }
 ```
+
+---
+### 함수형 인터페이스 예제(기본형)
+
+#### 1. Predicate
+
+* Predicate는 참 거짓을 반환하는 함수형 인터페이스로써 Java8의 <b>java.util.function</b> 에서 기본적으로 제공한다.
+* 즉 boolean 반환 식이 필요한 곳에서 사용이 가능하다.
+* 형태는 다음과 같이 되어있다. (개인적으로 만든 코드이다.)
+
+```java
+@FunctionalInterface
+public interface Predicate_Exam<T> {
+	boolean test(T t);
+}
+``` 
+
+* 아래는 Predicate를 활용한 예제코드다. (위의 Predicate_Exam 를 사용하였다.)
+
+```java
+public static void runTest4Predicate() {
+		//문자열이 공백인지 아닌지를 체크하는 predicate 정의 (Lambda)
+		Predicate_Exam<String> testPredicate = (String s) -> !s.isEmpty();
+		
+		//결과를 출력하는 로직
+		for(String s : filter(makeStringList(), testPredicate)) {
+			System.out.println("s = " + s);
+		}
+	}
+	
+	/**
+	 * String 형태의 리스트를 만들어주는 메서드
+	 * @return
+	 */
+	public static List<String> makeStringList() {
+		return Arrays.asList("Test1", "Test2", "", "Test4");
+	}
+	
+	/**
+	 * 프레디케이트를 테스트하는 메서드
+	 * @param list String을 담은 리스트
+	 * @param p 함수형 인터페이스 (Predicate)
+	 * @return 가공된 String
+	 */
+	public static <T> List<T> filter(List<T> list, Predicate_Exam<T> p) { 
+		List<T> resultList = new ArrayList<>();
+		for(T t : list) { if (p.test(t)) { resultList.add(t); } }
+		return resultList;
+	}
+```
+
+
+#### 2. Consumer
+
+* 제너릭 형식 T 객체를 받아서 void를 반환하는 accept 추상 메서드를 정의하고 있는 함수형 인터페이스다.
+* T 형식의 객체를 인수로 받아서 어떤 동작을 수행하고 싶을 때 사용한다.
+* 형태는 다음과 같이 되어있다. (개인적으로 만든 코드이다.)
+
+```java
+@FunctionalInterface
+public interface Consumer_Exam<T> {
+	void accept(T t);
+}
+```
+
+* 아래는 Consumer를 활용한 예제코드이다. (위의 Consumer_Exam을 사용하였다.)
+
+```java
+public static void runTest4Consumer() {
+		Consumer_Exam<String> testConsumer = (String s) -> System.out.println("s = " + s);
+		forLoop(makeStringList(), testConsumer);
+	}
+	
+	/**
+	 * Consumer를 테스트 하는 메서드
+	 * @param list String을 담은 리스트
+	 * @param c 함수형 인터페이스 (Consumer)
+	 */
+	public static <T> void forLoop(List<T> list, Consumer_Exam<T> c) {
+		for (T t : list) { c.accept(t); }
+	}
+```
+
+#### 3. Function
+
+* 제너릭 형식 T를 인수로 받아서 제너릭 형식 R 객체를 반환하는 apply 추상 메서드를 정의하고 있는 함수형 인터페이스다.
+* 입력을 출력으로 매핑하는 람다를 정의할 때 사용한다. 
+* 형태는 다음과 같이 되어있다. (개인적으로 만든 코드이다.)
+
+```java
+@FunctionalInterface
+public interface Function_Exam<T, R> {
+	R apply(T R);
+}
+```
+* 아래는 Functiondmf 활용한 예제코드이다. (위의 Function_Exam을 사용하였다.)
+
+
+```java
+public static void runTest4Function() {
+		//String을 전달받아서 해당 문자열의 길이를 반환
+		 Function_Exam<String, Integer> testFunc = (String s) -> s.length();
+		 
+		 for(Integer i : checkData(makeStringList(), testFunc)) {
+			 System.out.println("i = " + i);
+		 }
+	}
+	
+	/**
+	 * Function을 테스트 하는 메서드
+	 * @param list String을 담은 리스트 
+	 * @param f 함수형 인터페이스 (Function)
+	 * @return List<R> 을 반환
+	 */
+	public static <T, R> List<R> checkData(List<T> list, Function_Exam<T, R> f) {
+		List<R> resultList = new ArrayList<>();
+		for(T t : list) { resultList.add(f.apply(t)); }
+		return resultList;
+	}
+```
+
+* 아래는 Function의 다른 예제코드이다.
+
+```java
+// andThen - 주어진 함수를 먼저 적용한 결과를 다른 함수의 입력으로 전달하는 함수를 반환
+Function<Integer, Integer> f = x -> x+1;
+Function<Integer, Integer> g = x -> x*2;
+Function<Integer, Integer> h = f.andThen(g);;
+int result = h.apply(1); // 4를 반환 
+
+//compose - 인자로 주어진 함수를 먼저 실행한 다음에 그 결과를 외부 함수의 인수로 제공
+Function<Integer, Integer> f = x -> x+1;
+Function<Integer, Integer> g = x -> x*2;
+Function<Integer, Integer> h = f.compose(g);;
+int result = h.apply(1); // 3를 반환
+```
+
+
+---
+### 기본형 특화
+
+* 위에서 간단하게 살펴본 제너릭 함수형 인터페이스는 모두 참조형만을 사용하였다.
+* 사유는 제네릭 파라메터에서는 참조형만 사용이 가능하기 때문이다.
+* 기본형에서 참조형으로 형 변환을 <b>박싱(Boxing)</b> 이라 한다.
+* 참조형에서 기본형으로 형 변환을 <b>언박싱(Unboxing)</b> 이라 한다.
+* 박싱, 언박싱을 자동으로 이뤄지게 해주는 것을 <b>오토박싱(Autoboxing)</b> 이라 한다.
+* 박싱의 경우 기본형을 감싸는 레퍼형 클래스로써 힙에 저장이 되고, 이로 인해 박싱한 값은 메모리를 더 소비하고, 기본형으로 가져올 때도 메모리 탐색 등의 과정으로 인해 소모가 발생한다.
+* 자바8 에서는 기본형을 입출력으로 사용해야 하는 상황에서 오토박싱 동작을 피할 수 있도록 기본형 특화 함수형 인터페이스를 제공한다.
+* 아래 표는 자바8의 대표적인 함수형 인터페이스를 나타낸다.
+
+함수형 인터페이스 | 함수 디스크립터 | 기본형 특화
+------------ | ------------ | ------------
+Predicate < T> | T -> boolean | IntPredicate, LongPredicate, DoublePredicate
+Consumer< T> | T -> void | IntConsumer, LongConsumer, DoubleConsumer
+Function< T,R> |  T -> R | IntFunction< R >, IntToDoubleFunction, IntToLongFunction, LongFunction< R >, LongToDoubleFunction, LongToIntFunction, DoubleFunction< R>, ToIntFunction< T>, ToDoubleFunction< T>, ToLongFunction< T>
+Supplier< T> | () -> T | BooleanSupplier, IntSupplier, LongSupplier, DoubleSupplier
+UnaryOperator< T> | T -> T | IntUnaryOperator, 
+BinaryOperator< T> | (T, T) -> T | IntBinaryOperator
+BiPredicate< L, R> | (L, R) -> boolean | 
+BiConsumer< T,U> | (T, U) -> void | ObjIntConsumer<T>, 
+BiFunction< T, U, R> | (T, U) -> R | ToIntBiFuntion<T, U>,  
+
+
+---
+### 람다와 함수형 인터페이스 예제
+
+사용 사례 | 람다 예제 | 대응하는 함수
+------------ | ------------ | ------------
+boolean 표현 | (List<String> list) -> list.isEmpty() | Predicate< List< String>>
+객체 생성 | () -> new Apple(10) | Supplier< Apple>
+객체에서 소비 | (Apple a) -> System.out.println(a.getWeight()) | Consumer< Apple>
+객체에서 선택/추출 | (String s) -> s.length() | Function< String, Integer> 또는 ToIntFunction< String>
+두 값 조회 | (int a, int b) -> a * b | IntBinaryOperator
+두 객체 비교 | (Apple a1, Apple a2) -> a1.getWeight().compareTo(a2.getWeight()) | BiFunction< Apple,Apple,Integer> 또는 ToIntBiFunction< Apple, Apple>
