@@ -338,3 +338,163 @@ boolean 표현 | (List<String> list) -> list.isEmpty() | Predicate< List< String
 객체에서 선택/추출 | (String s) -> s.length() | Function< String, Integer> 또는 ToIntFunction< String>
 두 값 조회 | (int a, int b) -> a * b | IntBinaryOperator
 두 객체 비교 | (Apple a1, Apple a2) -> a1.getWeight().compareTo(a2.getWeight()) | BiFunction< Apple,Apple,Integer> 또는 ToIntBiFunction< Apple, Apple>
+
+
+---
+### Java8에서 제공하는 기본 함수형 인터페이스
+
+#### 1. Runnable
+* 기존부터 존재하던 인터페이스로 스레드를 생성할때 주로사용하였으며 가장 기본적인 함수형 인터페이스다. 
+* void 타입의 인자없는 메서드를 갖고있다.
+
+```java
+Runnable r = () -> System.out.println("hello functional");
+r.run();
+```
+
+#### 2. Supplier<T>
+* 인자는 받지않으며 리턴타입만 존재하는 메서드를 갖고있다. 
+* 순수함수에서 결과를 바꾸는건 오직 인풋(input) 뿐이다. 
+* 그런데 인풋이 없다는건 내부에서 랜덤함수같은것을 쓰는게 아닌이상 항상 같은 것을 리턴하는 메서드라는걸 알 수 있다.
+
+```java
+Supplier<String> s = () -> "hello supplier";
+String result = s.get();
+```
+
+#### 3. Consumer<T>
+* void 타입의 인자를 받는 메서드를 갖고있다. 
+* 인자를 받아 소모한다는 뜻으로 인터페이스 명칭을 이해하면 될듯 하다.
+
+```java
+Consumer<String> c = str -> System.out.println(str);
+c.accept("hello consumer");
+```
+
+#### 4. Function<T, R>
+* 인터페이스 명칭에서부터 알 수 있듯이 전형적인 함수를 지원한다고 보면 된다. 
+* 하나의 인자와 리턴타입을 가지며 그걸 제네릭으로 지정해줄수있다. 
+* 그래서 타입파라미터(Type Parameter)가 2개다.
+
+```java
+Function<String, Integer> f = str -> Integer.parseInt(str);
+Integer result = f.apply("1");
+```
+
+#### 5. Predicate<T>
+* 하나의 인자와 리턴타입을 가진다. 
+* Function과 비슷해보이지만 리턴타입을 지정하는 타입파라미터가 안보인다. 
+* 반환타입은 boolean 타입으로 고정되어있다. 
+* Function<T, Boolean>형태라고 보면된다.
+
+```java
+Predicate<String> p = str -> str.isEmpty();
+boolean result = p.test("hello");
+```
+
+#### 6. UnaryOperator<T>
+* 하나의 인자와 리턴타입을 가진다. 
+* 그런데 제네릭의 타입파라미터가 1개이며, 인자와 리턴타입의 타입이 같아야한다.
+
+```java
+UnaryOperator<String> u = str -> str + " operator";
+String result = u.apply("hello unary");
+```
+
+#### 7. BinaryOperator<T>
+* 동일한 타입의 인자 2개와 인자와 같은 타입의 리턴타입을 가진다.
+
+```java
+BinaryOperator<String> b = (str1, str2) -> str1 + " " + str2;
+String result = b.apply("hello", "binary");
+```
+
+#### 8. BiPredicate<T, U>
+* 서로 다른 타입의 2개의 인자를 받아 boolean 타입으로 반환한다.
+
+```java
+BiPredicate<String, Integer> bp = (str, num) -> str.equals(Integer.toString(num));
+boolean result = bp.test("1", 1);
+```
+
+#### 9. BiConsumer<T, U>
+* 서로 다른 타입의 2개의 인자를 받아 소모(void)한다.
+
+```java
+BiConsumer<String, Integer> bc = (str, num) -> System.out.println(str + " :: " + num);
+bc.accept("숫자", 5);
+```
+
+#### 10. BiFunction<T, U, R>
+* 서로 다른 타입의 2개의 인자를 받아 또 다른 타입으로 반환한다.
+
+```java
+BiFunction<Integer, String, String> bf = (num, str) -> String.valueOf(num) + str;
+String result = bf.apply(5, "678");
+```
+
+#### 11. Comparator<T>
+* 자바의 전통적인 인터페이스 중 하나이다. 
+* 객체간 우선순위를 비교할때 사용하는 인터페이스인데 전통적으로 1회성 구현을 많이 하는 인터페이스이다. 
+* 람다의 등장으로 Comparator의 구현이 매우 간결해져 Comparable 인터페이스의 실효성이 많이 떨어진듯 하다.
+
+```java
+Comparator<String> c = (str1, str2) -> str1.compareTo(str2);
+int result = c.compare("aaa", "bbb");
+```
+
+
+---
+### 형식 검사
+* 먼저 아래의 코드를 참고하자.
+
+```java
+List<Apple> tempList = filterApples(appleList, (Apple a) -> a.getWeight()>70);
+```  
+* 대략 람다식을 확인해보면 Apple 객체를 받아서 a의 무게가 70 이상일 경우를 찾는 것까지 추론할 수 있다.
+* 즉 람다 표현식 자체에서는 람다가 어떤 함수형 인터페이스를 구현했는지 정보는 알 수 없다.
+* 하지만 람다에 사용되는 컨텍스트(메서드 파라미터[전달인자], 할당 변수 등) 를 통해 람다의 형식을 추론할 수 있다.
+* 위의 컨텍스트를 통해서 기대되는 람다 표현식의 형식을 <b> 대상 형식 (Target Type)</b> 이라 한다.
+
+
+---
+### 같은 람다 다른 함수형 인터페이스
+* 아래의 코드를 보자
+
+```java
+Comparator<Apple> c1 = (Apple a1, Apple a2) -> a1.getWeight().compareTo(a2.getWeight());
+ToIntBiFunction<Apple, Apple> c2 = (Apple a1, Apple a2) -> a1.getWeight().compareTo(a2.getWeight());
+BiFunction<Apple, Apple, Integer> c3 = (Apple a1, Apple a2) -> a1.getWeight().compareTo(a2.getWeight());
+```
+* 람다식은 동일한데 다른 함수형 인터페이스에 사용을 하고 있다.
+* 위와 비슷한 것으로 <b>다이아몬드 연산자</b>가 있다.
+
+``` List<String> str4List = new ArrayList<>();  ```
+
+* 위에서 리스트 인터페이스의 제네릭을 String으로 정의하였기 때문에 뒤의 ArrayList<> 에서는 앞의 형식을 추론하여 생략이 가능하다.
+* 또한 람다의 바디에 일반 표현식이 있다면 void를 반환하는 함수 디스크립터와 호환된다.
+
+``` java
+// Predicate는 boolean 반환 값을 갖는다.
+Predicate<String> p = (String s) -> list.add(s);
+
+//Consumer는 void 반환값을 갖는다.
+Consumer<String> c = (String s) -> list.add(s);
+```
+
+---
+### 형식 추론
+* 자바 컴파일러는 람다 표현식이 사용된 컨텍스트(대상 형식)를 이용해서 람다 표현식과 관련된 함수형 인터페이스를 추론한다. 
+* 이를 통해 람다식의 코드를 좀 더 단순화 시킬 수 있다.
+* 아래의 코드를 참고해보자.
+
+```java
+//일반적으로 작성된 람다식
+List<Apple> greenApples = filter(inventory, (Apple a) -> "green".equals(a.getColor()));
+
+//파라미터 a 의 Type 인 Apple 선언 생략 (전달인자가 1개일 경우 괄호도 생략 가능)
+ List<Apple> greenApples = filter(inventory, a -> "green".equals(a.getColor()));
+```
+* 자바 컴파일러가 명시적으로 형식의 추론이 가능하다면 람다 표현식의 간략한 작성이 가능하다.
+* 이것이 이해가 안될 경우 <b> 다이아몬드 연산자</b>를 참고하자. 
+
